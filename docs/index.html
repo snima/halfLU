@@ -120,7 +120,7 @@
   th,td{text-align:left; padding:11px 14px; border-bottom:1px solid var(--line)}
   thead th{font-size:16px; font-weight:600; color:var(--muted); background:var(--code-bg)}
   tbody tr:last-child td{border-bottom:none}
-  td .mono,.mono{font-family:var(--mono)}
+  td .mono,.mono{font-family:var(--mono); font-size:.84em}
   .tag{font-weight:700; color:var(--primary)}
   sub,sup{font-size:.72em; line-height:0}
 
@@ -151,6 +151,9 @@
   /* mathematics uses the text face, as in the figures */
   #methods .mono{font-family:var(--serif); font-size:1em}
   .schema text{font-family:var(--serif)}
+
+  section.doc ul{max-width:72ch; padding-left:22px}
+  section.doc li{margin:8px 0}
 
   /* figures */
   h3{font-family:var(--serif); font-size:20px; font-weight:600; margin:40px 0 10px}
@@ -239,6 +242,7 @@
     <a href="#specs" data-sec="specs">Specs</a>
     <a href="#methods" data-sec="methods">Methods</a>
     <a href="#results" data-sec="results">Results</a>
+    <a href="#figure-4" data-sec="figure-4">Note on Figure 4</a>
     <a href="#further" data-sec="further">Further experiments</a>
     <a href="#reproduce" data-sec="reproduce">Reproduce</a>
     <a href="#build" data-sec="build">Build</a>
@@ -261,6 +265,7 @@
         <span class="badge b-teal">Native FP16 (Tensor Cores)</span>
       </div>
 
+      <p style="margin:0">December 2026: <a href="#figure-4">note on Figure 4 of the paper</a></p>
       <!-- Action Buttons for Code & Artifact Access -->
       <div class="btnrow" style="margin: 18px 0 24px 0;">
         <a class="dlbtn primary" href="https://doi.org/10.1145/3872852">Read the paper</a>
@@ -379,6 +384,45 @@
   </div>
 </section>
 
+<!-- note on Figure 4 -->
+<section class="doc" id="figure-4">
+  <div class="wrap">
+    <div class="eyebrow">December 2026</div>
+    <h2>Note on Figure 4 of the paper</h2>
+    <p class="note">While re-checking our experiments, we found a labelling error. In our scripts, an earlier static equilibration step carried the name "dynamic scaling" (<span class="mono">half_ds</span>), and its results were plotted as "FP16+DS". Figure 4 and the 55/63 coverage in Table 3 therefore show the effect of static equilibration (<a href="https://doi.org/10.1137/18M1229511">Higham, Pranesh and Zounon, 2019</a>), not of Algorithm 4. The improvement from 26 to 55 finite results that the abstract attributes to scaling is therefore not due to dynamic scaling.</p>
+    <p class="note">The published numbers are reproducible: an independent rerun of the same setup gives the same
+      26 and 55 of 63 finite results (<a href="https://github.com/snima/halfLU/blob/main/data/figure4_rerun.csv">data</a>). On the matrices as given,
+      dynamic scaling does not raise the count: Algorithm 4 gives 8 of 63 and Algorithm 5 gives 26.</p>
+    <p class="note">This note is about the repository and is not an ACM correction notice.</p>
+
+    <h3>New experiment: the guard removes the sensitivity to the input scale</h3>
+    <p class="note">Each matrix is equilibrated and scaled so that its largest entry is θ × 65504, as proposed by
+      Higham, Pranesh and Zounon, who suggest θ = 0.1. With the pre-update guard (Algorithm 5), the number of finite solves
+      hardly depends on θ. Without dynamic scaling it falls steeply once the largest entry comes close to the FP16 limit.</p>
+    <figure>
+      <img class="on-light" src="assets/sparse-sweep-light.svg" alt="Two line charts: share of finite solves against input scale, on the paper's nine matrices and on 170 further ones. With Algorithm 5 it stays nearly constant.">
+      <img class="on-dark" src="assets/sparse-sweep-dark.svg" alt="Two line charts: share of finite solves against input scale, on the paper's nine matrices and on 170 further ones. With Algorithm 5 it stays nearly constant.">
+      <figcaption>Share of runs with a finite refined error, over all seven pivoting rules.</figcaption>
+    </figure>
+    <figure>
+      <img class="on-light" src="assets/sparse-heatmap-light.svg" alt="Heatmaps of backward and forward error for nine matrices and seven rules at input scale 0.5. Without dynamic scaling 37 of 63 runs are finite; with the guard all 63 are.">
+      <img class="on-dark" src="assets/sparse-heatmap-dark.svg" alt="Heatmaps of backward and forward error for nine matrices and seven rules at input scale 0.5. Without dynamic scaling 37 of 63 runs are finite; with the guard all 63 are.">
+      <figcaption>Errors after refinement at θ = 0.5, with the colour scales of the paper’s Figure 4.</figcaption>
+    </figure>
+    <h3>What it does not show</h3>
+    <ul>
+      <li><strong>The guard does not beat a well-chosen static scale.</strong> At θ = 0.1, FP16 alone gives 62 of 63 finite
+        results and the guard 63; on the 170 further matrices, 1121 and 1134 of 1190. The heatmap shows θ = 0.5 because the effect is visible there.</li>
+      <li><strong>Finite does not mean accurate.</strong> At θ = 0.5 the guard raises the runs with a backward error of at
+        most 10<sup>−12</sup> from 15 to 35 of 63. pores_2 is finite but not solved, the Chebyshev problems keep large
+        forward errors, and west1505 with GP is less accurate with the guard.</li>
+      <li><strong>It is a simulation.</strong> The numbers come from an independent CPU reimplementation, not from the MATLAB
+        code used for the paper. The paper states Algorithm 5 for partial pivoting; using it with the other rules is an extension.</li>
+    </ul>
+    <p class="note"><a href="https://github.com/snima/halfLU/tree/main/experiments/sparse_scaling">Code, setup and data</a></p>
+  </div>
+</section>
+
 <!-- further experiments -->
 <section class="doc" id="further">
   <div class="wrap">
@@ -428,7 +472,7 @@ make high-perf
     </div>
     <p class="note">Figures 1 to 4 of the paper are included as published in
       <a href="https://github.com/snima/halfLU/tree/main/figures/paper"><span class="mono">figures/paper</span></a>;
-      the raw data behind them is not in the repository yet.</p>
+      the raw data behind Figures 1 to 3 is not in the repository yet.</p>
   </div>
 </section>
 
@@ -537,7 +581,7 @@ make high-perf
       if(links[e.target.id]) links[e.target.id].classList.add('active');
     }});
   },{rootMargin:'-45% 0px -50% 0px'});
-  ['overview','specs','methods','results','further','reproduce','build','supplement','cite']
+  ['overview','specs','methods','results','figure-4','further','reproduce','build','supplement','cite']
     .forEach(function(id){ var el=document.getElementById(id); if(el) obs.observe(el); });
 </script>
 </body>

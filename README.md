@@ -12,6 +12,8 @@ Code, data and figures for the paper by Nima Sahraneshinsamani, José I. Aliaga,
 
 LU factorization in FP16 is fast on GPUs, but the largest FP16 number is 65,504 and rounding is coarse (u = 2⁻¹¹). halfLU treats two choices separately: which pivot to take, and when to rescale so that numbers stay in range.
 
+> **Note on Figure 4 of the paper (December 2026).** Its "FP16+DS" panels show static equilibration, not dynamic scaling. [Details and a new experiment](#note-on-figure-4).
+
 ## Pivoting cost on an NVIDIA V100
 
 At n = 61,440 the three proposed rules add 0.17% to 0.52% to the time of partial pivoting (PP).
@@ -50,7 +52,8 @@ git clone https://github.com/snima/halfLU.git
 cd halfLU
 pip install -r requirements.txt
 make quick-reproduce                    # figures and table summaries, under a minute
-python scripts/plot_project_page.py     # the figures shown here and on the project page
+python scripts/plot_project_page.py     # figures of this README and the project page
+python scripts/plot_sparse_scaling.py   # figures of the note on Figure 4
 ```
 
 With an NVIDIA GPU (Volta or newer) and CUDA 11.2 or newer:
@@ -69,9 +72,49 @@ See the [hardware requirements](docs/HARDWARE_REQUIREMENTS.md) and the [V100 run
 |---|---|
 | Table 5, GPU overheads | [`benchmark_results_custom_order.csv`](data/benchmark_results_custom_order.csv), code in [`high_perf_cuda/`](high_perf_cuda) |
 | Figure 5, sensitivity of DP | [`dp_sensitivity_full.csv`](data/dp_sensitivity_full.csv) (6,720 factorizations), [`sweep_dp_fp16.py`](scripts/sweep_dp_fp16.py) |
-| Figures 1 to 4 | Published images in [`figures/paper/`](figures/paper); raw data not included yet |
-| Tables 3 and 4 | Raw data not included yet |
+| Figures 1 to 3 | Published images in [`figures/paper/`](figures/paper); raw data not included yet |
+| Figure 4 and Table 3 | Published images in [`figures/paper/heatmaps/`](figures/paper/heatmaps); see the [note](#note-on-figure-4). An independent rerun is in [`figure4_rerun.csv`](data/figure4_rerun.csv) |
+| Table 4 | Raw data not included yet |
 | Section 3, growth bounds | [`docs/supplement.pdf`](docs/supplement.pdf) |
+
+## Note on Figure 4
+
+While re-checking our experiments, we found a labelling error. In our scripts, an earlier static equilibration step carried the name "dynamic scaling" (`half_ds`), and its results were plotted as "FP16+DS". Figure 4 and the 55/63 coverage in Table 3 therefore show the effect of static equilibration ([Higham, Pranesh and Zounon, 2019](https://doi.org/10.1137/18M1229511)), not of Algorithm 4. The improvement from 26 to 55 finite results that the abstract attributes to scaling is therefore not due to dynamic scaling.
+
+The published numbers are reproducible: an independent rerun of the same setup gives the same 26 and 55 of 63 finite results ([`figure4_rerun.csv`](data/figure4_rerun.csv)). On the matrices as given, dynamic scaling does not raise the count: Algorithm 4 gives 8 of 63 and Algorithm 5 gives 26.
+
+This note is about the repository and is not an ACM correction notice.
+
+### New experiment: dynamic scaling on scaled input
+
+*Run in December 2026, after publication. It does not reproduce Figure 4.*
+
+**With the pre-update guard (Algorithm 5), the number of finite solves hardly depends on how the input is scaled.** Without dynamic scaling it falls steeply once the largest entry comes close to the FP16 limit.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/sparse-sweep-dark.svg">
+  <img src="docs/assets/sparse-sweep-light.svg" alt="Share of finite solves against input scale from 0.002 to 1, without dynamic scaling, with Algorithm 4 and with Algorithm 5, on the paper's nine matrices and on 170 further matrices">
+</picture>
+
+Each matrix is equilibrated and scaled so that its largest entry is θ × 65504, as proposed by Higham, Pranesh and Zounon, who suggest θ = 0.1.
+
+| Runs with a finite refined error | FP16 | Algorithm 4 | Algorithm 5 |
+|---|---:|---:|---:|
+| Paper's 9 matrices, θ = 0.1 (of 63) | 62 | 63 | 63 |
+| Paper's 9 matrices, θ = 0.5 (of 63) | 37 | 63 | 63 |
+| 170 further matrices, θ = 0.1 (of 1190) | 1121 | 1083 | 1134 |
+| 170 further matrices, θ = 0.5 (of 1190) | 764 | 996 | 1118 |
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/sparse-heatmap-dark.svg">
+  <img src="docs/assets/sparse-heatmap-light.svg" alt="Backward and forward error of nine matrices under seven pivoting rules at input scale 0.5. Without dynamic scaling 37 of 63 runs are finite; with the guard all 63 are">
+</picture>
+
+- **The guard does not beat a well-chosen static scale.** At θ = 0.1, FP16 alone already does almost as well. The heatmap shows θ = 0.5 because the effect is visible there.
+- **Finite does not mean accurate.** At θ = 0.5 the guard raises the runs with a backward error of at most 1e-12 from 15 to 35 of 63. `pores_2` is finite but not solved, the Chebyshev problems keep large forward errors, and `west1505` with GP is less accurate with the guard.
+- **Simulation.** The numbers come from an independent CPU reimplementation, not from the MATLAB code used for the paper. The paper states Algorithm 5 for partial pivoting; using it with the other rules is an extension.
+
+Code, setup and data: [`experiments/sparse_scaling/`](experiments/sparse_scaling).
 
 ## Further experiments, not in the paper
 

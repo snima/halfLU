@@ -27,3 +27,7 @@ screenshot.png
 .idea/
 *.swp
 *~
+
+# Downloads and builds of experiments/
+experiments/*/matrices/
+experiments/*/build/
