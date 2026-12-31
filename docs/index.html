@@ -7,15 +7,14 @@
 <meta name="description" content="halfLU: pivoting and scaling policies for half-precision (FP16) LU factorization. Code, data and figures for the ACM TOMS paper.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Libertinus+Serif:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <style>
   :root{
     --paper:#FBFAF7; --ink:#243B53; --muted:#5d6f80;
     --primary:#1F4E79; --green:#2E7D32; --amber:#B7791F; --teal:#1B5E4B;
     --line:rgba(36,59,83,.14); --line-strong:rgba(36,59,83,.28);
     --card:#ffffff; --code-bg:#eef1f4; --grid:rgba(31,78,121,.06);
-    --serif:"Source Serif 4",Georgia,serif;
-    --sans:"Inter",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+    --serif:"Libertinus Serif","Linux Libertine O",Georgia,serif;
     --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
   }
   html[data-theme="dark"]{
@@ -28,7 +27,7 @@
   html{scroll-behavior:smooth}
   body{
     margin:0; background:var(--paper); color:var(--ink);
-    font-family:var(--sans); line-height:1.6; font-size:16px;
+    font-family:var(--serif); line-height:1.55; font-size:18px;
     -webkit-font-smoothing:antialiased;
     transition:background .25s ease,color .25s ease;
   }
@@ -73,7 +72,7 @@
   .hero-grid{display:grid; grid-template-columns:1.15fr .85fr; gap:38px; align-items:start}
   h1{font-family:var(--serif); font-weight:700; font-size:40px; line-height:1.12;
     margin:6px 0 14px; letter-spacing:-.01em}
-  .lede{font-size:17px; color:var(--muted); max-width:46ch; margin:0 0 20px}
+  .lede{font-size:20px; color:var(--muted); max-width:46ch; margin:0 0 20px}
   .badges{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:22px}
   .badge{font-family:var(--mono); font-size:11px; letter-spacing:.05em;
     text-transform:uppercase; padding:5px 10px; border-radius:4px;
@@ -98,10 +97,10 @@
     background:var(--primary)}
   html[data-theme="dark"] .spec-h{color:#0f1822}
   .spec-row{display:flex; justify-content:space-between; gap:14px;
-    padding:9px 16px; border-top:1px solid var(--line); font-size:13.5px}
+    padding:9px 16px; border-top:1px solid var(--line); font-size:16px}
   .spec-row:first-of-type{border-top:none}
   .spec-row .k{color:var(--muted)}
-  .spec-row .v{font-family:var(--mono); text-align:right; font-weight:500}
+  .spec-row .v{text-align:right}
 
   /* sections */
   section.doc{padding:52px 0; border-bottom:1px solid var(--line);
@@ -117,13 +116,13 @@
 
   /* tables */
   .tablewrap{overflow-x:auto; border:1px solid var(--line); border-radius:6px}
-  table{border-collapse:collapse; width:100%; font-size:13.5px; min-width:560px}
+  table{border-collapse:collapse; width:100%; font-size:17px; min-width:560px}
   th,td{text-align:left; padding:11px 14px; border-bottom:1px solid var(--line)}
-  thead th{font-family:var(--mono); font-size:12px; letter-spacing:.02em; color:var(--muted); background:var(--code-bg)}
+  thead th{font-size:16px; font-weight:600; color:var(--muted); background:var(--code-bg)}
   tbody tr:last-child td{border-bottom:none}
   td .mono,.mono{font-family:var(--mono)}
-  .tag{font-family:var(--mono); font-weight:700; color:var(--primary)}
-  sub,sup{font-family:var(--mono); font-size:.72em}
+  .tag{font-weight:700; color:var(--primary)}
+  sub,sup{font-size:.72em; line-height:0}
 
   /* callouts */
   .callout{border:1px solid var(--line-strong); border-left-width:4px;
@@ -149,14 +148,18 @@
   .fill.base{background:var(--muted)}
   .fill.ds{background:var(--green)}
 
+  /* mathematics uses the text face, as in the figures */
+  #methods .mono{font-family:var(--serif); font-size:1em}
+  .schema text{font-family:var(--serif)}
+
   /* figures */
   h3{font-family:var(--serif); font-size:20px; font-weight:600; margin:40px 0 10px}
   figure{margin:20px 0 0}
-  figure img{width:100%; height:auto; display:block}
+  figure img{width:100%; max-width:800px; height:auto; display:block}
   .on-dark{display:none}
   html[data-theme="dark"] .on-dark{display:block}
   html[data-theme="dark"] .on-light{display:none}
-  figcaption{color:var(--muted); font-size:13.5px; margin-top:10px; max-width:75ch}
+  figcaption{color:var(--muted); font-size:16px; margin-top:10px; max-width:75ch}
 
   /* code */
   .codewrap{position:relative; margin:14px 0}
@@ -179,7 +182,7 @@
     background:var(--card)}
   .gcard .cmd{font-family:var(--mono); font-weight:700; color:var(--primary);
     font-size:13.5px}
-  .gcard .desc{color:var(--muted); font-size:13px; margin-top:4px}
+  .gcard .desc{color:var(--muted); font-size:16px; margin-top:4px}
 
   /* supplement / pdf */
   .btnrow{display:flex; gap:10px; flex-wrap:wrap; margin:14px 0}
@@ -201,7 +204,7 @@
     background:var(--card)}
   footer .lic .lab{font-family:var(--mono); font-size:11px; letter-spacing:.08em;
     text-transform:uppercase; color:var(--amber); margin-bottom:8px}
-  footer .small{color:var(--muted); font-size:13px; margin-top:18px}
+  footer .small{color:var(--muted); font-size:15.5px; margin-top:18px}
   footer .small.mono{font-family:var(--mono); font-size:11.5px; letter-spacing:.02em}
 
   @media (max-width:780px){
@@ -274,15 +277,15 @@
           <rect x="6" y="32" width="92" height="34" rx="4"
                 fill="none" stroke="var(--line-strong)"/>
           <text x="52" y="54" text-anchor="middle" font-size="15"
-                fill="var(--ink)">L&#8342;</text>
+                fill="var(--ink)">L<tspan dy="4" font-size="70%">k</tspan></text>
           <line x1="100" y1="49" x2="196" y2="49" stroke="var(--primary)"
                 stroke-width="1.4" marker-end="url(#ah)"/>
           <text x="148" y="40" text-anchor="middle" font-size="12"
-                fill="var(--primary)">×(1+&#956;&#8342;&#945;&#8342;)</text>
+                fill="var(--primary)">×(1+μ<tspan dy="4" font-size="70%">k</tspan><tspan dy="-4">α</tspan><tspan dy="4" font-size="70%">k</tspan><tspan dy="-4">)</tspan></text>
           <rect x="200" y="32" width="120" height="34" rx="4"
                 fill="none" stroke="var(--line-strong)"/>
           <text x="260" y="54" text-anchor="middle" font-size="15"
-                fill="var(--ink)">L&#8342;&#8330;&#8321;</text>
+                fill="var(--ink)">L<tspan dy="4" font-size="70%">k+1</tspan></text>
           <line x1="322" y1="49" x2="392" y2="49" stroke="var(--teal)"
                 stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#ah2)"/>
           <text x="430" y="54" text-anchor="middle" font-size="14"
@@ -302,10 +305,10 @@
       <div class="spec-h">FP16 Specification &amp; Parameters</div>
       <div class="spec-row"><span class="k">Arithmetic Format</span><span class="v">IEEE-754 FP16 (Half-Precision)</span></div>
       <div class="spec-row"><span class="k">Significand bits</span><span class="v">10 stored / 11 effective</span></div>
-      <div class="spec-row"><span class="k">Unit roundoff u</span><span class="v">2⁻¹¹ ≈ 4.88 × 10⁻⁴</span></div>
-      <div class="spec-row"><span class="k">Dynamic range</span><span class="v">6.10 × 10⁻⁵ … 65,504</span></div>
+      <div class="spec-row"><span class="k">Unit roundoff u</span><span class="v">2<sup>−11</sup> ≈ 4.88 × 10<sup>−4</sup></span></div>
+      <div class="spec-row"><span class="k">Dynamic range</span><span class="v">6.10 × 10<sup>−5</sup> … 65,504</span></div>
       <div class="spec-row"><span class="k">Overflow ceiling</span><span class="v">65,504</span></div>
-      <div class="spec-row"><span class="k">Scaling trigger t</span><span class="v">2⁻² = 0.25</span></div>
+      <div class="spec-row"><span class="k">Scaling trigger t</span><span class="v">2<sup>−2</sup> = 0.25</span></div>
       <div class="spec-row"><span class="k">Default parameters</span><span class="v">τ = 1.01, w = 6</span></div>
       <div class="spec-row"><span class="k">Target Hardware</span><span class="v">NVIDIA Tesla V100 (sm_70, Tensor Cores)</span></div>
     </div>
@@ -323,7 +326,7 @@
       pivot-row tail. Each policy defines a specific pair (μ<sub>k</sub>, α<sub>k</sub>).</p>
     <div class="tablewrap">
       <table>
-        <thead><tr><th>Rule</th><th>Multiplier μ&#8342;</th><th>Tail Bound α&#8342;</th><th>Growth bound ρ</th></tr></thead>
+        <thead><tr><th>Rule</th><th>Multiplier μ<sub>k</sub></th><th>Tail Bound α<sub>k</sub></th><th>Growth bound ρ</th></tr></thead>
         <tbody>
           <tr><td><span class="tag">PP</span> Partial Pivoting (baseline)</td><td class="mono">1</td><td class="mono">1</td><td class="mono">2<sup>n−1</sup></td></tr>
           <tr><td><span class="tag">DP</span> Delayed Pivoting</td><td class="mono">1/τ <span class="c-com">(on success)</span></td><td class="mono">1</td><td class="mono">(1+1/τ)<sup>s</sup> · 2<sup>n−1−s</sup></td></tr>

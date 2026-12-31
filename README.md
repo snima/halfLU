@@ -106,4 +106,4 @@ Data: [`nla_final_configurations.csv`](data/nla_final_configurations.csv) and [`
 
 ## License and contact
 
-Code is under [Apache 2.0](LICENSE); data, documentation and figures are under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Questions: Nima Sahraneshinsamani, sahrans@uji.es.
+Code is under [Apache 2.0](LICENSE); the Libertinus Serif font files in `scripts/fonts/` are under the [SIL Open Font License](scripts/fonts/OFL.txt); data, documentation and figures are under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Questions: Nima Sahraneshinsamani, sahrans@uji.es.
