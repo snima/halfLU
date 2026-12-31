@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>halfLU — Technical Reference</title>
-<meta name="description" content="halfLU: pivoting and scaling policies for half-precision (FP16) LU factorization. Technical reference / datasheet.">
+<title>halfLU: pivoting and scaling for FP16 LU</title>
+<meta name="description" content="halfLU: pivoting and scaling policies for half-precision (FP16) LU factorization. Code, data and figures for the ACM TOMS paper.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap" rel="stylesheet">
@@ -44,7 +44,7 @@
     font-family:var(--mono); font-size:11px; letter-spacing:.08em;
     text-transform:uppercase; color:var(--muted)}
   .chip{background:var(--primary); color:#fff; padding:3px 9px; border-radius:3px;
-    font-weight:700; letter-spacing:.04em}
+    font-weight:700; letter-spacing:.04em; text-transform:none}
   html[data-theme="dark"] .chip{color:#0f1822}
   .partline .meta{position:relative; padding-left:14px}
   .partline .meta::before{content:""; position:absolute; left:0; top:50%;
@@ -113,14 +113,13 @@
     border-radius:3px; padding:2px 7px}
   h2{font-family:var(--serif); font-size:27px; font-weight:600; margin:0 0 16px;
     letter-spacing:-.01em}
-  p.note{color:var(--muted); max-width:70ch}
+  p.note{color:var(--ink); max-width:70ch}
 
   /* tables */
   .tablewrap{overflow-x:auto; border:1px solid var(--line); border-radius:6px}
   table{border-collapse:collapse; width:100%; font-size:13.5px; min-width:560px}
   th,td{text-align:left; padding:11px 14px; border-bottom:1px solid var(--line)}
-  thead th{font-family:var(--mono); font-size:11px; letter-spacing:.06em;
-    text-transform:uppercase; color:var(--muted); background:var(--code-bg)}
+  thead th{font-family:var(--mono); font-size:12px; letter-spacing:.02em; color:var(--muted); background:var(--code-bg)}
   tbody tr:last-child td{border-bottom:none}
   td .mono,.mono{font-family:var(--mono)}
   .tag{font-family:var(--mono); font-weight:700; color:var(--primary)}
@@ -149,6 +148,15 @@
   .fill{height:100%; border-radius:3px 0 0 3px}
   .fill.base{background:var(--muted)}
   .fill.ds{background:var(--green)}
+
+  /* figures */
+  h3{font-family:var(--serif); font-size:20px; font-weight:600; margin:40px 0 10px}
+  figure{margin:20px 0 0}
+  figure img{width:100%; height:auto; display:block}
+  .on-dark{display:none}
+  html[data-theme="dark"] .on-dark{display:block}
+  html[data-theme="dark"] .on-light{display:none}
+  figcaption{color:var(--muted); font-size:13.5px; margin-top:10px; max-width:75ch}
 
   /* code */
   .codewrap{position:relative; margin:14px 0}
@@ -213,7 +221,7 @@
   <div class="mast-inner">
     <div class="partline">
       <span class="chip">halfLU</span>
-      <span class="meta">Research Software Companion &bull; Under review</span>
+      <span class="meta">Companion to the paper in ACM TOMS, 2026</span>
       <span class="meta">IEEE-754 Half-Precision (FP16)</span>
       <span class="meta">GPU Benchmark Suite</span>
     </div>
@@ -228,6 +236,7 @@
     <a href="#specs" data-sec="specs">Specs</a>
     <a href="#methods" data-sec="methods">Methods</a>
     <a href="#results" data-sec="results">Results</a>
+    <a href="#further" data-sec="further">Further experiments</a>
     <a href="#reproduce" data-sec="reproduce">Reproduce</a>
     <a href="#build" data-sec="build">Build</a>
     <a href="#supplement" data-sec="supplement">Supplement</a>
@@ -239,26 +248,24 @@
 <section class="hero" id="overview">
   <div class="wrap hero-grid">
     <div>
-      <div class="eyebrow">Research Software Companion</div>
+      <div class="eyebrow">ACM Transactions on Mathematical Software, 2026</div>
       <h1>Pivoting &amp; Scaling Policies for Half-Precision LU</h1>
-      <p class="lede">Adaptive pivoting policies and exact power-of-two dynamic scaling that keep
-        LU factorization inside the narrow FP16 dynamic range — combining partial
-        pivoting's low search overhead with numerical stability on modern GPU Tensor Cores.</p>
+      <p class="lede">Three low-cost pivoting rules and power-of-two dynamic scaling for LU factorization
+        in FP16, where the largest number is 65,504. Code, data and figures.</p>
       <div class="badges">
-        <span class="badge b-blue">Preprint / Under Review</span>
-        <span class="badge b-amber">Open-Source (Apache 2.0 / CC-BY-4.0)</span>
+        <a class="badge b-blue" href="https://doi.org/10.1145/3872852">doi 10.1145/3872852</a>
+        <span class="badge b-amber">Apache 2.0 / CC BY 4.0</span>
         <span class="badge b-teal">Native FP16 (Tensor Cores)</span>
       </div>
 
       <!-- Action Buttons for Code & Artifact Access -->
       <div class="btnrow" style="margin: 18px 0 24px 0;">
-        <a class="dlbtn primary" href="https://github.com/snima/halfLU" target="_blank" rel="noopener">
+        <a class="dlbtn primary" href="https://doi.org/10.1145/3872852">Read the paper</a>
+        <a class="dlbtn" href="https://github.com/snima/halfLU" target="_blank" rel="noopener">
           <svg style="vertical-align:text-bottom; margin-right:6px;" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
-          Browse Source Code
+          Source code
         </a>
-        <a class="dlbtn" href="#reproduce">Quick Reproduction (&lt; 30s)</a>
-        <a class="dlbtn" href="#build">CUDA Benchmarks</a>
-        <a class="dlbtn" href="#supplement">Supplement PDF</a>
+        <a class="dlbtn" href="#supplement">Supplement</a>
       </div>
 
       <div class="schema">
@@ -298,7 +305,7 @@
       <div class="spec-row"><span class="k">Unit roundoff u</span><span class="v">2⁻¹¹ ≈ 4.88 × 10⁻⁴</span></div>
       <div class="spec-row"><span class="k">Dynamic range</span><span class="v">6.10 × 10⁻⁵ … 65,504</span></div>
       <div class="spec-row"><span class="k">Overflow ceiling</span><span class="v">65,504</span></div>
-      <div class="spec-row"><span class="k">Scaling trigger t</span><span class="v">2⁻² = 0.25 (exact power-of-two)</span></div>
+      <div class="spec-row"><span class="k">Scaling trigger t</span><span class="v">2⁻² = 0.25</span></div>
       <div class="spec-row"><span class="k">Default parameters</span><span class="v">τ = 1.01, w = 6</span></div>
       <div class="spec-row"><span class="k">Target Hardware</span><span class="v">NVIDIA Tesla V100 (sm_70, Tensor Cores)</span></div>
     </div>
@@ -329,8 +336,10 @@
       <div class="lab">Dynamic Scaling (DS)</div>
       Panel-diagonal magnitude is monitored as a lightweight <span class="mono">O(w)</span>
       proxy for trailing-block overflow risk, triggering an <em>exact</em>
-      power-of-two column rescaling — exponent-only, zero rounding error in the
-      significand while values remain in the FP16 normal range.
+      power-of-two column rescaling. Scaling changes only the exponent, so it is exact while values
+      stay in the FP16 normal range; very small entries can still become subnormal or zero.
+      An optional guard, formulated for PP, bounds each update <em>before</em> it is applied and
+      rescales a column only when the bound nears the FP16 ceiling.
     </div>
   </div>
 </section>
@@ -338,65 +347,85 @@
 <!-- results -->
 <section class="doc" id="results">
   <div class="wrap">
-    <div class="eyebrow">Empirical Evaluation</div>
-    <h2>Dynamic Scaling Effectiveness &amp; Numerical Stability</h2>
-    <p class="note">Across benchmark test matrices at τ = 1.01, dynamic scaling
-      substantially increases finite refined-error coverage across matrix × method configurations:</p>
-    <div class="cov">
-      <div class="cov-row">
-        <div class="cov-top"><span>Without Dynamic Scaling</span><span class="num">26 / 63</span></div>
-        <div class="track"><div class="fill base" style="width:41.3%"></div></div>
-      </div>
-      <div class="cov-row">
-        <div class="cov-top"><span>With Dynamic Scaling (DS)</span><span class="num" style="color:var(--green)">55 / 63</span></div>
-        <div class="track"><div class="fill ds" style="width:87.3%"></div></div>
-      </div>
-    </div>
-    <div class="callout amber">
-      <div class="lab">Numerical Limits</div>
-      <ul>
-        <li><span class="mono">pores_2</span>, <span class="mono">west1505</span> — strongly pivot-dependent (Rook / Complete pivoting required).</li>
-        <li><span class="mono">b2_ss</span> — unsolved across all tested policies, with or without dynamic scaling.</li>
-        <li>On dense synthetic matrices, dynamic scaling enables successful factorization; highly ill-conditioned systems remain bounded by condition number, not representable range.</li>
-      </ul>
-    </div>
-    <p class="note"><strong>Core Finding:</strong> Exposing adaptive pivoting and scaling independently provides greater solver versatility than enforcing a single rigid classical default.</p>
+    <div class="eyebrow">Results</div>
+    <h2>The proposed rules cost at most 0.52% extra time at n = 61,440</h2>
+    <p class="note">Extra time of each pivoting rule over partial pivoting (PP) on an NVIDIA V100.
+      At this size DP adds 0.52%, GP 0.21% and ScaP 0.17%, while complete pivoting (CP) adds 6.33%.
+      Table 5 of the paper reports the same comparison with dynamic scaling enabled; its values
+      are within 0.05 percentage points of these.</p>
+    <figure>
+      <img class="on-light" src="assets/overhead-light.svg" alt="Two line charts of extra time over partial pivoting against matrix order. The proposed rules stay below 2 percent at every size.">
+      <img class="on-dark" src="assets/overhead-dark.svg" alt="Two line charts of extra time over partial pivoting against matrix order. The proposed rules stay below 2 percent at every size.">
+      <figcaption>Source: <a href="https://github.com/snima/halfLU/blob/main/data/benchmark_results_custom_order.csv">benchmark_results_custom_order.csv</a>. The horizontal axis lists the measured sizes and is not to scale.</figcaption>
+    </figure>
+    <h3>Partial pivoting reaches 38.16 TFLOPS</h3>
+    <figure>
+      <img class="on-light" src="assets/throughput-light.svg" alt="Bar chart of partial pivoting throughput, rising from 0.011 TFLOPS at n = 512 to 38.16 TFLOPS at n = 61,440.">
+      <img class="on-dark" src="assets/throughput-dark.svg" alt="Bar chart of partial pivoting throughput, rising from 0.011 TFLOPS at n = 512 to 38.16 TFLOPS at n = 61,440.">
+      <figcaption>Same runs, throughput of the PP baseline. The other rules stay within 7% of it.</figcaption>
+    </figure>
+    <h3>The delayed-pivoting defaults sit on a flat region</h3>
+    <p class="note">6,720 factorizations over the threshold τ and the lookahead depth w. At the default
+      τ = 1.01, w = 6 (dashed lines), DP scans 0.10 extra columns per step and the factor residual
+      does not change visibly across the sweep.</p>
+    <figure>
+      <img class="on-light" src="assets/dp-sensitivity-light.svg" alt="Four line charts of delayed pivoting activity, columns scanned, fallback rate and factor residual.">
+      <img class="on-dark" src="assets/dp-sensitivity-dark.svg" alt="Four line charts of delayed pivoting activity, columns scanned, fallback rate and factor residual.">
+      <figcaption>Redrawn from the data behind Figure 5 of the paper: <a href="https://github.com/snima/halfLU/blob/main/data/dp_sensitivity_full_summary.csv">dp_sensitivity_full_summary.csv</a>.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- further experiments -->
+<section class="doc" id="further">
+  <div class="wrap">
+    <div class="eyebrow">Further experiments, not in the paper</div>
+    <h2>Bounding updates in advance prevents overflow, but not loss of accuracy</h2>
+    <p class="note">Graded matrices with a very wide range of magnitudes, three runs per size, partial
+      pivoting. Checking for overflow after each panel finishes 3 of 36 runs. The predictive guard
+      finishes all 36, but from n = 20,480 not every run keeps the sampled residual below 1, and from n = 40,960 none does.</p>
+    <figure>
+      <img class="on-light" src="assets/range-completion-light.svg" alt="Grid of runs finished out of three for each matrix order. The predictive guard finishes all runs; its residual stays below one in all runs only up to n = 10,240.">
+      <img class="on-dark" src="assets/range-completion-dark.svg" alt="Grid of runs finished out of three for each matrix order. The predictive guard finishes all runs; its residual stays below one in all runs only up to n = 10,240.">
+      <figcaption>Source: <a href="https://github.com/snima/halfLU/blob/main/data/nla_final_configurations.csv">nla_final_configurations.csv</a>.</figcaption>
+    </figure>
+    <h3>Accumulating in FP32 lowers the residual about sevenfold</h3>
+    <p class="note">With FP16 accumulation the residual of the factors grows in proportion to n. At
+      n = 61,440, FP32 accumulation lowers it from 1.12 to 0.17 on random matrices and from 1.79 to
+      0.22 on graded ones.</p>
+    <figure>
+      <img class="on-light" src="assets/precision-light.svg" alt="Two log-log line charts of factor residual against matrix order for FP16 and FP32 accumulation.">
+      <img class="on-dark" src="assets/precision-dark.svg" alt="Two log-log line charts of factor residual against matrix order for FP16 and FP32 accumulation.">
+      <figcaption>Source: <a href="https://github.com/snima/halfLU/blob/main/data/nla_extension_configurations.csv">nla_extension_configurations.csv</a>.</figcaption>
+    </figure>
   </div>
 </section>
 
 <!-- reproduce -->
 <section class="doc" id="reproduce">
   <div class="wrap">
-    <div class="eyebrow">Artifact Reproduction</div>
-    <h2>Quick Reproduction (&lt; 30s) &amp; GPU Execution Suite</h2>
-    <div class="callout green">
-      <div class="lab">Full Open-Source Artifact</div>
-      All CUDA source codes, benchmark harnesses, reproduction scripts, and ground-truth CSV datasets
-      are included in this repository under open licenses (Apache 2.0 for code, CC-BY-4.0 for data).
-    </div>
+    <div class="eyebrow">Reproduce</div>
+    <h2>Redraw the data figures without a GPU</h2>
     <div class="codewrap">
       <button class="cbtn" onclick="copyBox(this)">copy</button>
       <pre><code><span class="c-key">git</span> clone https://github.com/snima/halfLU.git
 <span class="c-key">cd</span> halfLU
 python -m pip install -r requirements.txt   <span class="c-com"># numpy scipy pandas matplotlib</span>
 
-<span class="c-com"># 1. Fast CPU-only reproduction (&lt; 30 seconds): regenerates all tables &amp; figures</span>
+<span class="c-com"># 1. CPU only, under a minute: figures and table summaries from the CSV files in data/</span>
 make quick-reproduce
-<span class="c-com"># Alternatively: bash scripts/run_all_figures_and_tables.sh</span>
+python scripts/plot_project_page.py          <span class="c-com"># the figures on this page</span>
 
 <span class="c-com"># 2. Compile standalone CUDA validation kernels (NVIDIA GPU required)</span>
 make kernels CUDA_ARCH=sm_70
 
-<span class="c-com"># 3. Build high-performance Tensor Core benchmark suite (reaches 38.16 TFLOPS on V100)</span>
+<span class="c-com"># 3. Build the Tensor Core benchmark</span>
 make high-perf
 ./high_perf_cuda/build/high_perf_lu_benchmark --n 2048 --method PP</code></pre>
     </div>
-    <p class="note">A single unified driver reproduces all tables and figures from verified ground-truth data:</p>
-    <div class="codewrap">
-      <button class="cbtn" onclick="copyBox(this)">copy</button>
-      <pre><code>bash scripts/run_all_figures_and_tables.sh</code></pre>
-    </div>
-    <p class="note">The high-performance GPU engine operates in <strong>native FP16</strong> arithmetic with Tensor Core acceleration (`cublasGemmEx` with FP32 accumulator registers) and asynchronous dual-stream lookahead factorization.</p>
+    <p class="note">Figures 1 to 4 of the paper are included as published in
+      <a href="https://github.com/snima/halfLU/tree/main/figures/paper"><span class="mono">figures/paper</span></a>;
+      the raw data behind them is not in the repository yet.</p>
   </div>
 </section>
 
@@ -406,8 +435,8 @@ make high-perf
     <div class="eyebrow">Compilation Targets</div>
     <h2>Supported GPU Architectures &amp; Makefile Targets</h2>
     <div class="grid2">
-      <div class="gcard"><div class="cmd">make quick-reproduce</div><div class="desc">Fast CPU-only regeneration of all paper figures &amp; tables (&lt; 30s)</div></div>
-      <div class="gcard"><div class="cmd">make high-perf</div><div class="desc">Build 38 TFLOPS Tensor Core benchmark engine in high_perf_cuda/</div></div>
+      <div class="gcard"><div class="cmd">make quick-reproduce</div><div class="desc">Redraw figures and print table summaries from data/ (CPU only)</div></div>
+      <div class="gcard"><div class="cmd">make high-perf</div><div class="desc">Build the Tensor Core benchmark in high_perf_cuda/</div></div>
       <div class="gcard"><div class="cmd">make kernels CUDA_ARCH=sm_70</div><div class="desc">Compile standalone validators for NVIDIA Tesla V100 (Volta)</div></div>
       <div class="gcard"><div class="cmd">make kernels CUDA_ARCH=sm_80</div><div class="desc">Compile standalone validators for NVIDIA A100 (Ampere)</div></div>
       <div class="gcard"><div class="cmd">make kernels CUDA_ARCH=sm_90</div><div class="desc">Compile standalone validators for NVIDIA H100 (Hopper)</div></div>
@@ -422,8 +451,7 @@ make high-perf
   <div class="wrap">
     <div class="eyebrow">Supplementary Material</div>
     <h2>Detailed Growth Factor Derivations</h2>
-    <p class="note">The supplement provides complete mathematical proofs and step-by-step
-      derivations of the unified per-step growth inequality and policy bounds.</p>
+    <p class="note">Step-by-step derivations of the growth bounds in Section 3 of the paper.</p>
     <div class="btnrow">
       <a class="dlbtn primary" href="supplement.pdf" download>↓ Download PDF</a>
       <a class="dlbtn" href="supplement.pdf" target="_blank" rel="noopener">Open in new tab</a>
@@ -444,13 +472,13 @@ make high-perf
     <h2>Cite the paper</h2>
     <div class="codewrap">
       <button class="cbtn" onclick="copyBox(this)">copy</button>
-      <pre><code>@article{sahraneshinsamani2026halfLU,
-  author = {Sahraneshinsamani, Nima and Aliaga, Jos\'e I.
-             and Catal\'an, Sandra and Herrero, Jos\'e R.},
-  title  = {Pivoting and Scaling Policies for Half-Precision {LU} Factorization},
-  note   = {Preprint / Under review},
-  year   = {2026},
-  url    = {https://github.com/snima/halfLU}
+      <pre><code>@article{sahraneshinsamani2026halflu,
+  author  = {Sahraneshinsamani, Nima and Aliaga, Jos{\'e} I. and
+             Catal{\'a}n, Sandra and Herrero, Jos{\'e} R.},
+  title   = {Pivoting and Scaling Policies for Half-Precision {LU} Factorization},
+  journal = {ACM Transactions on Mathematical Software},
+  year    = {2026},
+  doi     = {10.1145/3872852}
 }</code></pre>
     </div>
   </div>
@@ -469,8 +497,7 @@ make high-perf
       by RYC2021-033973-I and UJI-2023-04; J. R. Herrero by PID2019-107255GB and
       2021-SGR-01007. All derivations, algorithms, experiments, and conclusions were
       developed and validated by the authors.</p>
-    <p class="small mono">halfLU · Technical reference, not the published record ·
-      served via GitHub Pages from /docs</p>
+    <p class="small mono">The article at doi.org/10.1145/3872852 is the published record.</p>
   </div>
 </footer>
 
@@ -507,7 +534,7 @@ make high-perf
       if(links[e.target.id]) links[e.target.id].classList.add('active');
     }});
   },{rootMargin:'-45% 0px -50% 0px'});
-  ['overview','specs','methods','results','reproduce','build','supplement','cite']
+  ['overview','specs','methods','results','further','reproduce','build','supplement','cite']
     .forEach(function(id){ var el=document.getElementById(id); if(el) obs.observe(el); });
 </script>
 </body>

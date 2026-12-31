@@ -24,12 +24,12 @@ This package re-engineers the blocked FP16 LU factorization and pivoting overhea
   Pivots, swaps, scalings, and panel updates are executed entirely on device memory without a single `cudaStreamSynchronize` during the entire factorization.
 * **Full Support for All 7 Pivoting Policies:**
   1. `PP` — Partial Pivoting (warp-shuffle parallel column argmax)
-  2. `DP` — Diagonal Pivoting with lazy lookahead evaluation ($\tau, w_\ell$)
-  3. `GP` — Growth-Preserving 2nd-choice Pivoting
-  4. `ScaP` — Scaled Partial Pivoting (3-column probe)
+  2. `DP` — Delayed Pivoting with lazy lookahead evaluation ($\tau, w_\ell$)
+  3. `GP` — Geometric Pivoting
+  4. `ScaP` — Scattered Pivoting (3-column probe)
   5. `RP` — Rook Pivoting (panel-local alternating walk)
   6. `CP` — Complete Pivoting (panel-local 2D submatrix search)
-  7. `ScPP` — Scalar Partial Pivoting (row infinity-norm weighted)
+  7. `ScPP` — Scaled Partial Pivoting (row infinity-norm weighted)
 
 ---
 
@@ -53,7 +53,7 @@ make -j$(nproc)
 # Basic run with Partial Pivoting at n = 2048
 ./high_perf_lu_benchmark --n 2048 --method PP --panel-width 64
 
-# Run Diagonal Pivoting with tau = 1.01 and window = 6
+# Run Delayed Pivoting with tau = 1.01 and window = 6
 ./high_perf_lu_benchmark --n 2048 --method DP --tau 1.01 --window 6
 
 # Run Rook Pivoting with verification
@@ -92,4 +92,4 @@ On a low-power desktop GPU (NVIDIA T1000 8GB, 50W TDP, 14 SMs):
   * **Throughput:** $240.5\text{ GFLOPS}$ on T1000 ($1.52\text{ s}$).
 
 On **NVIDIA Tesla V100 32GB** (80 SMs, 640 Tensor Cores, 900 GB/s HBM2):
-* The exact same binary/code will achieve **50 – 80+ TFLOPS** at large dimensions, eliminating the legacy 330 GFLOPS wall completely.
+* Partial pivoting reaches **38.16 TFLOPS** at $n = 61{,}440$ (`data/benchmark_results_custom_order.csv`).
